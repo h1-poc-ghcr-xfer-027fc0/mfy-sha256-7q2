@@ -1,0 +1,8 @@
+queue_rules:
+  - name: default
+    queue_conditions:
+      - check-success = gate
+    merge_conditions:
+      - check-success = gate
+      - approved-reviews-by >= 1
+    merge_method: squash
