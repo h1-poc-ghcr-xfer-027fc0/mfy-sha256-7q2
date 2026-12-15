@@ -11,8 +11,17 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - name: Verify marker
+      - name: Verify marker through GitHub API
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          test "$(cat gate.txt)" = pass
+          answer="$(curl -sSfL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/gate.txt?ref=$TARGET_SHA")"
+          marker="$(printf '%s' "$answer" | jq -r .content | tr -d '\n' | base64 -d)"
+          test "$marker" = pass
